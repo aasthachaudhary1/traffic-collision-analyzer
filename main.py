@@ -6,30 +6,27 @@ from pathlib import Path
 import pandas as pd
 import matplotlib
 
-matplotlib.use("Agg")  # save charts as image files, no window needed
+matplotlib.use("Agg")  
 import matplotlib.pyplot as plt
 
 CSV_FILE = sys.argv[1] if len(sys.argv) > 1 else "Calderdale_collisions_2023.csv"
 OUTPUT_DIR = Path("output")
 
-SEVERITY_ORDER = {"Slight": 1, "Serious": 2, "Fatal": 3}   # higher = worse
+SEVERITY_ORDER = {"Slight": 1, "Serious": 2, "Fatal": 3} 
 WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
 
-# ------------------------------------------------------------- 1. load data
 def load_data(path):
     df = pd.read_csv(path)
-    df.columns = df.columns.str.strip()          # remove stray spaces in names
+    df.columns = df.columns.str.strip()         
     print(f"Loaded {len(df)} collision records from {path}\n")
     return df
 
 
-# ------------------------------------------------------------- 2. clean data
 def clean_data(df):
     before = len(df)
     df = df.drop_duplicates(subset="Reference Number").copy()
 
-    # dates are dd/mm/yyyy, so dayfirst=True is important
     df["date"] = pd.to_datetime(df["Accident Date"], dayfirst=True, errors="coerce")
     df["hour"] = pd.to_datetime(df["Time (24hr)"], format="%H:%M:%S", errors="coerce").dt.hour
     df = df.dropna(subset=["date", "hour"])
@@ -37,9 +34,8 @@ def clean_data(df):
     df["weekday"] = df["date"].dt.day_name()
     df["month"] = df["date"].dt.month_name()
 
-    # each collision has up to 5 casualties (columns 'Casualty Severity 1..5')
     sev_cols = [f"Casualty Severity {i}" for i in range(1, 6)]
-    sev = df[sev_cols].apply(lambda col: col.map(SEVERITY_ORDER))   # 'na'/NaN become NaN
+    sev = df[sev_cols].apply(lambda col: col.map(SEVERITY_ORDER))   
     df["casualties"] = sev.notna().sum(axis=1)
     worst = sev.max(axis=1)
     df["worst_severity"] = worst.map({v: k for k, v in SEVERITY_ORDER.items()})
@@ -48,7 +44,6 @@ def clean_data(df):
     return df
 
 
-# ------------------------------------------------------------- 3. analysis
 def analyse(df):
     r = {
         "total": len(df),
@@ -121,7 +116,6 @@ def make_charts(r):
     print(f"Charts saved in the '{OUTPUT_DIR}' folder.")
 
 
-# ------------------------------------------------------------- main
 def main():
     df = clean_data(load_data(CSV_FILE))
     results = analyse(df)
